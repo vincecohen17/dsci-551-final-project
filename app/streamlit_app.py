@@ -155,7 +155,8 @@ tab_db, tab_q, tab_lab, tab_notes, tab_mongo = st.tabs(
     ["Database", "Query workload", "Index lab", "Video notes", "MongoDB"])
 
 # ---------------------------------------------------------------- Database
-with tab_db:
+@st.cache_data(ttl=900)
+def db_stats():
     tables = ["team", "player", "game", "game_roster", "play_event", "event_player", "video_note"]
     counts = db.fetch_df(conn(), " UNION ALL ".join(
         f"SELECT '{t}' AS table_name, COUNT(*) AS row_count FROM {t}" for t in tables))
@@ -163,22 +164,28 @@ with tab_db:
         SELECT TABLE_NAME AS table_name, ROUND(DATA_LENGTH / 1048576, 1) AS data_mb,
                ROUND(INDEX_LENGTH / 1048576, 1) AS index_mb
         FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()""")
-    summary = counts.merge(sizes, on="table_name", how="left")
+    by_season = db.fetch_df(conn(), """
+        SELECT season, IF(game_type = 2, 'regular', 'playoff') AS type, COUNT(*) AS games,
+               SUM(last_period_type = 'OT') AS overtime, SUM(last_period_type = 'SO') AS shootout
+        FROM game GROUP BY season, game_type ORDER BY season, game_type""")
+    skew = db.fetch_df(conn(), """SELECT type_desc_key, COUNT(*) AS events FROM play_event
+                                  GROUP BY type_desc_key ORDER BY events DESC""")
+    return tables, counts.merge(sizes, on="table_name", how="left"), by_season, skew
+
+
+with tab_db:
+    tables, summary, by_season, skew = db_stats()
     c1, c2, c3 = st.columns(3)
     c1.metric("Total rows", f"{int(summary.row_count.sum()):,}")
     c2.metric("Data + indexes", f"{summary.data_mb.sum() + summary.index_mb.sum():,.0f} MB")
     c3.metric("Games", f"{int(summary.set_index('table_name').row_count['game']):,}")
     st.dataframe(summary, width="stretch", hide_index=True)
+    st.caption("Cached for 15 minutes. Row counts include the seeded video notes.")
 
     st.subheader("Games by season")
-    st.dataframe(db.fetch_df(conn(), """
-        SELECT season, IF(game_type = 2, 'regular', 'playoff') AS type, COUNT(*) AS games,
-               SUM(last_period_type = 'OT') AS overtime, SUM(last_period_type = 'SO') AS shootout
-        FROM game GROUP BY season, game_type ORDER BY season, game_type"""), hide_index=True)
+    st.dataframe(by_season, hide_index=True)
 
     st.subheader("Event-type skew")
-    skew = db.fetch_df(conn(), """SELECT type_desc_key, COUNT(*) AS events FROM play_event
-                                  GROUP BY type_desc_key ORDER BY events DESC""")
     st.bar_chart(skew.set_index("type_desc_key"))
 
     st.subheader("Schema")
