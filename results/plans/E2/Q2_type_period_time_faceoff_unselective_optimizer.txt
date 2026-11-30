@@ -1,0 +1,23 @@
+E2  Q2  design=type_period_time  params=faceoff (unselective)  hint=optimizer
+
+-- SQL
+SELECT  pe.game_id, pe.event_id, pe.time_in_period_s, pe.situation_code, pe.owner_team_id
+FROM play_event AS pe
+WHERE pe.type_desc_key = 'faceoff'
+  AND pe.period = 3
+  AND pe.time_in_period_s >= 1080
+ORDER BY pe.time_in_period_s DESC
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=range, possible_keys=idx_pe_type_period_time, key=idx_pe_type_period_time, key_len=101, ref=None, rows=5901, filtered=100.0, Extra=Using index condition; Backward index scan
+
+-- EXPLAIN FORMAT=TREE
+-> Index range scan on pe using idx_pe_type_period_time over (type_desc_key = 'faceoff' AND period = 3 AND 1080 <= time_in_period_s) (reverse), with index condition: ((pe.period = 3) and (pe.type_desc_key = 'faceoff') and (pe.time_in_period_s >= 1080))  (cost=4019 rows=5901)
+
+
+-- EXPLAIN ANALYZE
+-> Index range scan on pe using idx_pe_type_period_time over (type_desc_key = 'faceoff' AND period = 3 AND 1080 <= time_in_period_s) (reverse), with index condition: ((pe.period = 3) and (pe.type_desc_key = 'faceoff') and (pe.time_in_period_s >= 1080))  (cost=3994 rows=5901) (actual time=0.726..9.08 rows=5901 loops=1)
+
+
+-- timing: median 16.9 ms, min 16.34 ms, server 9.08 ms, rows 5901
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=0, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=5901, Handler_read_rnd=0, Handler_read_rnd_next=0, Sort_merge_passes=0, Sort_range=0, Sort_rows=0, Sort_scan=0

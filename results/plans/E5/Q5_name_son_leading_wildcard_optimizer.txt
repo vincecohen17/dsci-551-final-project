@@ -1,0 +1,25 @@
+E5  Q5  design=name  params='%son%' (leading wildcard)  hint=optimizer
+
+-- SQL
+SELECT  p.player_id, p.first_name, p.last_name, p.position_code, p.birth_country
+FROM player AS p
+WHERE p.last_name LIKE '%son%'
+ORDER BY p.last_name, p.first_name
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=p, partitions=None, type=ALL, possible_keys=None, key=None, key_len=None, ref=None, rows=1212, filtered=11.11, Extra=Using where; Using filesort
+
+-- EXPLAIN FORMAT=TREE
+-> Sort: p.last_name, p.first_name  (cost=123 rows=1212)
+    -> Filter: (p.last_name like '%son%')  (cost=123 rows=1212)
+        -> Table scan on p  (cost=123 rows=1212)
+
+
+-- EXPLAIN ANALYZE
+-> Sort: p.last_name, p.first_name  (cost=123 rows=1212) (actual time=1.28..1.29 rows=84 loops=1)
+    -> Filter: (p.last_name like '%son%')  (cost=123 rows=1212) (actual time=0.0912..1.22 rows=84 loops=1)
+        -> Table scan on p  (cost=123 rows=1212) (actual time=0.0825..0.998 rows=1212 loops=1)
+
+
+-- timing: median 2.43 ms, min 1.85 ms, server 1.29 ms, rows 84
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=1, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=1213, Sort_merge_passes=0, Sort_range=0, Sort_rows=84, Sort_scan=1

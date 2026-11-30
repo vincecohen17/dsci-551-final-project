@@ -1,0 +1,9 @@
+experiment,query,design,params,hint,rows,median_ms,min_ms,server_ms,plan,error,Handler_read_key,Handler_read_next,Handler_read_prev,Handler_read_rnd_next,Sort_merge_passes,Sort_rows,Created_tmp_tables,Created_tmp_disk_tables
+E8,Q13,sort_buffer 32KB,default,optimizer,243598,30898.7,20140.51,23871.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,76,243598,0,0
+E8,Q13,sort_buffer 256KB (default),default,optimizer,243598,37007.53,33996.15,19350.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,10,243598,0,0
+E8,Q13,sort_buffer 2MB,default,optimizer,243598,21963.02,18966.99,19122.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,1,243598,0,0
+E8,Q13,sort_buffer 64MB,default,optimizer,243598,31836.01,18443.09,33760.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,0,243598,0,0
+E8,Q13_TOP,sort_buffer 32KB,default,optimizer,100,20323.86,17186.24,17946.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,0,100,0,0
+E8,Q13_TOP,sort_buffer 256KB (default),default,optimizer,100,17586.76,17210.9,20625.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,0,100,0,0
+E8,Q13_TOP,sort_buffer 2MB,default,optimizer,100,20549.56,19081.45,21375.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,0,100,0,0
+E8,Q13_TOP,sort_buffer 64MB,default,optimizer,100,18295.46,17813.57,20971.0,pe:ALL/-/rows=1008121/Using where; Using filesort,,1,0,0,897310,0,100,0,0

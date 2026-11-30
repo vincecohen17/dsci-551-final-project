@@ -38,7 +38,7 @@ def conn():
     c = _conn()
     try:
         c.ping()
-    except Exception:
+    except Exception:  # noqa: BLE001 - connection dropped: open a fresh one
         _conn.clear()
         c = _conn()
     return c

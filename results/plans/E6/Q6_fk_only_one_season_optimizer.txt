@@ -1,0 +1,60 @@
+E6  Q6  design=fk_only  params=one season  hint=optimizer
+
+-- SQL
+SELECT  p.player_id, p.first_name, p.last_name, COUNT(*) AS goals
+FROM game AS g
+JOIN play_event AS pe ON pe.game_id = g.game_id
+JOIN event_player AS ep ON ep.game_id = pe.game_id AND ep.event_id = pe.event_id
+JOIN player AS p ON p.player_id = ep.player_id
+WHERE g.season BETWEEN 20242025 AND 20242025
+  AND g.game_type = 2
+  AND pe.type_desc_key = 'goal'
+  AND pe.period_type <> 'SO'
+  AND pe.owner_team_id = 10
+  AND ep.role = 'scorer'
+GROUP BY p.player_id, p.first_name, p.last_name
+ORDER BY goals DESC, p.last_name
+LIMIT 10
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=g, partitions=None, type=ALL, possible_keys=PRIMARY, key=None, key_len=None, ref=None, rows=2798, filtered=1.0, Extra=Using where; Using temporary; Using filesort
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ref, possible_keys=PRIMARY,ix_pe_owner, key=PRIMARY, key_len=4, ref=nhl551.g.game_id, rows=360, filtered=0.29, Extra=Using where
+  id=1, select_type=SIMPLE, table=ep, partitions=None, type=eq_ref, possible_keys=PRIMARY,ix_ep_player, key=PRIMARY, key_len=9, ref=nhl551.g.game_id,nhl551.pe.event_id,const, rows=1, filtered=100.0, Extra=Using where
+  id=1, select_type=SIMPLE, table=p, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=4, ref=nhl551.ep.player_id, rows=1, filtered=100.0, Extra=None
+
+-- EXPLAIN FORMAT=TREE
+-> Limit: 10 row(s)
+    -> Sort: goals DESC, p.last_name, limit input to 10 row(s) per chunk
+        -> Table scan on <temporary>
+            -> Aggregate using temporary table
+                -> Nested loop inner join  (cost=1349 rows=29.6)
+                    -> Nested loop inner join  (cost=1338 rows=29.6)
+                        -> Nested loop inner join  (cost=1306 rows=29.6)
+                            -> Filter: ((g.game_type = 2) and (g.season = 20242025))  (cost=283 rows=28)
+                                -> Table scan on g  (cost=283 rows=2798)
+                            -> Filter: ((pe.owner_team_id = 10) and (pe.type_desc_key = 'goal') and (pe.period_type <> 'SO'))  (cost=0.534 rows=1.06)
+                                -> Index lookup on pe using PRIMARY (game_id = g.game_id)  (cost=0.534 rows=360)
+                        -> Filter: (ep.`role` = 'scorer')  (cost=1 rows=1)
+                            -> Single-row index lookup on ep using PRIMARY (game_id = g.game_id, event_id = pe.event_id, role = 'scorer')  (cost=1 rows=1)
+                    -> Single-row index lookup on p using PRIMARY (player_id = ep.player_id)  (cost=0.253 rows=1)
+
+
+-- EXPLAIN ANALYZE
+-> Limit: 10 row(s)  (actual time=107..107 rows=10 loops=1)
+    -> Sort: goals DESC, p.last_name, limit input to 10 row(s) per chunk  (actual time=107..107 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=107..107 rows=23 loops=1)
+            -> Aggregate using temporary table  (actual time=107..107 rows=23 loops=1)
+                -> Nested loop inner join  (cost=1347 rows=29.6) (actual time=1.46..107 rows=267 loops=1)
+                    -> Nested loop inner join  (cost=1337 rows=29.6) (actual time=1.46..107 rows=267 loops=1)
+                        -> Nested loop inner join  (cost=1304 rows=29.6) (actual time=1.46..106 rows=267 loops=1)
+                            -> Filter: ((g.game_type = 2) and (g.season = 20242025))  (cost=283 rows=28) (actual time=0.258..0.72 rows=1312 loops=1)
+                                -> Table scan on g  (cost=283 rows=2798) (actual time=0.0387..0.487 rows=2798 loops=1)
+                            -> Filter: ((pe.owner_team_id = 10) and (pe.type_desc_key = 'goal') and (pe.period_type <> 'SO'))  (cost=0.488 rows=1.06) (actual time=0.0775..0.0803 rows=0.204 loops=1312)
+                                -> Index lookup on pe using PRIMARY (game_id = g.game_id)  (cost=0.488 rows=360) (actual time=0.00618..0.0721 rows=320 loops=1312)
+                        -> Filter: (ep.`role` = 'scorer')  (cost=0.988 rows=1) (actual time=0.00176..0.00181 rows=1 loops=267)
+                            -> Single-row index lookup on ep using PRIMARY (game_id = g.game_id, event_id = pe.event_id, role = 'scorer')  (cost=0.988 rows=1) (actual time=0.00162..0.00164 rows=1 loops=267)
+                    -> Single-row index lookup on p using PRIMARY (player_id = ep.player_id)  (cost=0.253 rows=1) (actual time=794e-6..814e-6 rows=1 loops=267)
+
+
+-- timing: median 100.82 ms, min 97.84 ms, server 107.0 ms, rows 10
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=1, Handler_read_first=1, Handler_read_key=2086, Handler_read_last=0, Handler_read_next=420073, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=2823, Sort_merge_passes=0, Sort_range=0, Sort_rows=10, Sort_scan=1

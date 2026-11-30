@@ -1,0 +1,27 @@
+E2  Q2  design=none  params=goal (selective)  hint=optimizer
+
+-- SQL
+SELECT  pe.game_id, pe.event_id, pe.time_in_period_s, pe.situation_code, pe.owner_team_id
+FROM play_event AS pe
+WHERE pe.type_desc_key = 'goal'
+  AND pe.period = 3
+  AND pe.time_in_period_s >= 1080
+ORDER BY pe.time_in_period_s DESC
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ALL, possible_keys=None, key=None, key_len=None, ref=None, rows=1008121, filtered=0.56, Extra=Using where; Using filesort
+
+-- EXPLAIN FORMAT=TREE
+-> Sort: pe.time_in_period_s DESC  (cost=109522 rows=1.01e+6)
+    -> Filter: ((pe.period = 3) and (pe.type_desc_key = 'goal') and (pe.time_in_period_s >= 1080))  (cost=109522 rows=1.01e+6)
+        -> Table scan on pe  (cost=109522 rows=1.01e+6)
+
+
+-- EXPLAIN ANALYZE
+-> Sort: pe.time_in_period_s DESC  (cost=105890 rows=1.01e+6) (actual time=278..278 rows=1217 loops=1)
+    -> Filter: ((pe.period = 3) and (pe.type_desc_key = 'goal') and (pe.time_in_period_s >= 1080))  (cost=105890 rows=1.01e+6) (actual time=0.14..278 rows=1217 loops=1)
+        -> Table scan on pe  (cost=105890 rows=1.01e+6) (actual time=0.128..250 rows=897309 loops=1)
+
+
+-- timing: median 291.44 ms, min 259.07 ms, server 278.0 ms, rows 1217
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=1, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=897310, Sort_merge_passes=0, Sort_range=0, Sort_rows=1217, Sort_scan=1

@@ -1,0 +1,27 @@
+E8  Q13  design=sort_buffer 256KB (default)  params=default  hint=optimizer
+
+-- SQL
+SELECT  pe.game_id, pe.event_id, pe.type_desc_key, pe.detail_key, pe.x_coord, pe.y_coord,
+       ROUND(SQRT(POW(89 - pe.x_coord, 2) + POW(pe.y_coord, 2)), 1) AS distance_ft
+FROM play_event AS pe
+WHERE pe.type_desc_key IN ('shot-on-goal', 'missed-shot', 'goal')
+  AND pe.x_coord IS NOT NULL
+ORDER BY distance_ft, pe.game_id, pe.event_id
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ALL, possible_keys=None, key=None, key_len=None, ref=None, rows=1008121, filtered=27.0, Extra=Using where; Using filesort
+
+-- EXPLAIN FORMAT=TREE
+-> Sort: distance_ft, pe.game_id, pe.event_id  (cost=106411 rows=1.01e+6)
+    -> Filter: ((pe.type_desc_key in ('shot-on-goal','missed-shot','goal')) and (pe.x_coord is not null))  (cost=106411 rows=1.01e+6)
+        -> Table scan on pe  (cost=106411 rows=1.01e+6)
+
+
+-- EXPLAIN ANALYZE
+-> Sort: distance_ft, pe.game_id, pe.event_id  (cost=106411 rows=1.01e+6) (actual time=19206..19229 rows=243598 loops=1)
+    -> Filter: ((pe.type_desc_key in ('shot-on-goal','missed-shot','goal')) and (pe.x_coord is not null))  (cost=106411 rows=1.01e+6) (actual time=1.77..17115 rows=243598 loops=1)
+        -> Table scan on pe  (cost=106411 rows=1.01e+6) (actual time=1.76..16825 rows=897309 loops=1)
+
+
+-- timing: median 37007.53 ms, min 33996.15 ms, server 19350.0 ms, rows 243598
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=1, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=897310, Sort_merge_passes=10, Sort_range=0, Sort_rows=243598, Sort_scan=1

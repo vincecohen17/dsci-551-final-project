@@ -1,0 +1,56 @@
+E11  Q10  design=fk_only  params=default  hint=optimizer
+
+-- SQL
+SELECT  s.player_id AS scorer_id, ps.first_name AS scorer_first, ps.last_name AS scorer_last,
+       a.player_id AS assister_id, pa.first_name AS assister_first, pa.last_name AS assister_last,
+       COUNT(*) AS goals_together
+FROM event_player AS s
+JOIN event_player AS a
+  ON a.game_id = s.game_id AND a.event_id = s.event_id AND a.role IN ('assist1', 'assist2')
+JOIN player AS ps ON ps.player_id = s.player_id
+JOIN player AS pa ON pa.player_id = a.player_id
+WHERE s.role = 'scorer'
+GROUP BY s.player_id, ps.first_name, ps.last_name, a.player_id, pa.first_name, pa.last_name
+ORDER BY goals_together DESC
+LIMIT 20
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=ps, partitions=None, type=ALL, possible_keys=PRIMARY, key=None, key_len=None, ref=None, rows=1212, filtered=100.0, Extra=Using temporary; Using filesort
+  id=1, select_type=SIMPLE, table=s, partitions=None, type=ref, possible_keys=PRIMARY,ix_ep_player, key=ix_ep_player, key_len=4, ref=nhl551.ps.player_id, rows=876, filtered=7.69, Extra=Using where; Using index
+  id=1, select_type=SIMPLE, table=a, partitions=None, type=ref, possible_keys=PRIMARY,ix_ep_player, key=PRIMARY, key_len=8, ref=nhl551.s.game_id,nhl551.s.event_id, rows=1, filtered=20.0, Extra=Using where
+  id=1, select_type=SIMPLE, table=pa, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=4, ref=nhl551.a.player_id, rows=1, filtered=100.0, Extra=None
+
+-- EXPLAIN FORMAT=TREE
+-> Limit: 20 row(s)
+    -> Sort: goals_together DESC, limit input to 20 row(s) per chunk
+        -> Table scan on <temporary>
+            -> Aggregate using temporary table
+                -> Nested loop inner join  (cost=219013 rows=19409)
+                    -> Nested loop inner join  (cost=200574 rows=19409)
+                        -> Nested loop inner join  (cost=109201 rows=81679)
+                            -> Table scan on ps  (cost=126 rows=1212)
+                            -> Filter: (s.`role` = 'scorer')  (cost=2.39 rows=67.4)
+                                -> Covering index lookup on s using ix_ep_player (player_id = ps.player_id)  (cost=2.39 rows=876)
+                        -> Filter: (a.`role` in ('assist1','assist2'))  (cost=1 rows=0.238)
+                            -> Index lookup on a using PRIMARY (game_id = s.game_id, event_id = s.event_id)  (cost=1 rows=1.19)
+                    -> Single-row index lookup on pa using PRIMARY (player_id = a.player_id)  (cost=0.85 rows=1)
+
+
+-- EXPLAIN ANALYZE
+-> Limit: 20 row(s)  (actual time=378..378 rows=20 loops=1)
+    -> Sort: goals_together DESC, limit input to 20 row(s) per chunk  (actual time=378..378 rows=20 loops=1)
+        -> Table scan on <temporary>  (actual time=376..377 rows=10974 loops=1)
+            -> Aggregate using temporary table  (actual time=376..376 rows=10974 loops=1)
+                -> Nested loop inner join  (cost=175310 rows=19409) (actual time=0.531..354 rows=28780 loops=1)
+                    -> Nested loop inner join  (cost=168517 rows=19409) (actual time=0.53..332 rows=28780 loops=1)
+                        -> Nested loop inner join  (cost=108311 rows=81679) (actual time=0.526..257 rows=17376 loops=1)
+                            -> Table scan on ps  (cost=123 rows=1212) (actual time=0.0184..0.354 rows=1212 loops=1)
+                            -> Filter: (s.`role` = 'scorer')  (cost=1.66 rows=67.4) (actual time=0.0649..0.211 rows=14.3 loops=1212)
+                                -> Covering index lookup on s using ix_ep_player (player_id = ps.player_id)  (cost=1.66 rows=876) (actual time=0.0255..0.173 rows=1169 loops=1212)
+                        -> Filter: (a.`role` in ('assist1','assist2'))  (cost=0.618 rows=0.238) (actual time=0.00341..0.00416 rows=1.66 loops=17376)
+                            -> Index lookup on a using PRIMARY (game_id = s.game_id, event_id = s.event_id)  (cost=0.618 rows=1.19) (actual time=0.00307..0.00365 rows=3.6 loops=17376)
+                    -> Single-row index lookup on pa using PRIMARY (player_id = a.player_id)  (cost=0.25 rows=1) (actual time=655e-6..674e-6 rows=1 loops=28780)
+
+
+-- timing: median 340.1 ms, min 324.1 ms, server 378.0 ms, rows 20
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=1, Handler_read_first=1, Handler_read_key=74308, Handler_read_last=0, Handler_read_next=1479670, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=12188, Sort_merge_passes=0, Sort_range=0, Sort_rows=20, Sort_scan=1

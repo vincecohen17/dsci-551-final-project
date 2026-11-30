@@ -1,0 +1,57 @@
+E9  Q8  design=fk_only  params=default  hint=optimizer
+
+-- SQL
+SELECT  gr.player_id, p.first_name, p.last_name,
+       COUNT(DISTINCT gr.team_id) AS teams,
+       GROUP_CONCAT(DISTINCT t.abbrev ORDER BY t.abbrev) AS team_list
+FROM game_roster AS gr
+JOIN game AS g ON g.game_id = gr.game_id
+JOIN player AS p ON p.player_id = gr.player_id
+JOIN team AS t ON t.team_id = gr.team_id
+WHERE g.season = 20242025
+GROUP BY gr.player_id, p.first_name, p.last_name
+HAVING teams >= 2
+ORDER BY teams DESC, p.last_name
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=g, partitions=None, type=ALL, possible_keys=PRIMARY, key=None, key_len=None, ref=None, rows=2798, filtered=10.0, Extra=Using where; Using temporary; Using filesort
+  id=1, select_type=SIMPLE, table=gr, partitions=None, type=ref, possible_keys=PRIMARY,ix_gr_player,ix_gr_team, key=PRIMARY, key_len=4, ref=nhl551.g.game_id, rows=40, filtered=100.0, Extra=None
+  id=1, select_type=SIMPLE, table=t, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=2, ref=nhl551.gr.team_id, rows=1, filtered=100.0, Extra=None
+  id=1, select_type=SIMPLE, table=p, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=4, ref=nhl551.gr.player_id, rows=1, filtered=100.0, Extra=None
+
+-- EXPLAIN FORMAT=TREE
+-> Sort: teams DESC, p.last_name
+    -> Filter: (teams >= 2)
+        -> Stream results
+            -> Group aggregate: count(distinct game_roster.team_id), group_concat(distinct team.abbrev order by team.abbrev ASC separator ',')
+                -> Sort: gr.player_id
+                    -> Stream results  (cost=9586 rows=11264)
+                        -> Nested loop inner join  (cost=9586 rows=11264)
+                            -> Nested loop inner join  (cost=5644 rows=11264)
+                                -> Nested loop inner join  (cost=1701 rows=11264)
+                                    -> Filter: (g.season = 20242025)  (cost=283 rows=280)
+                                        -> Table scan on g  (cost=283 rows=2798)
+                                    -> Index lookup on gr using PRIMARY (game_id = g.game_id)  (cost=1.06 rows=40.3)
+                                -> Single-row index lookup on t using PRIMARY (team_id = gr.team_id)  (cost=0.25 rows=1)
+                            -> Single-row index lookup on p using PRIMARY (player_id = gr.player_id)  (cost=0.25 rows=1)
+
+
+-- EXPLAIN ANALYZE
+-> Sort: teams DESC, p.last_name  (actual time=125..125 rows=114 loops=1)
+    -> Filter: (teams >= 2)  (actual time=116..125 rows=114 loops=1)
+        -> Stream results  (actual time=115..125 rows=1046 loops=1)
+            -> Group aggregate: count(distinct game_roster.team_id), group_concat(distinct team.abbrev order by team.abbrev ASC separator ',')  (actual time=115..125 rows=1046 loops=1)
+                -> Sort: gr.player_id  (actual time=115..119 rows=55913 loops=1)
+                    -> Stream results  (cost=9476 rows=11264) (actual time=0.268..79.4 rows=55913 loops=1)
+                        -> Nested loop inner join  (cost=9476 rows=11264) (actual time=0.267..70.2 rows=55913 loops=1)
+                            -> Nested loop inner join  (cost=5534 rows=11264) (actual time=0.262..31.3 rows=55913 loops=1)
+                                -> Nested loop inner join  (cost=1591 rows=11264) (actual time=0.256..11 rows=55913 loops=1)
+                                    -> Filter: (g.season = 20242025)  (cost=283 rows=280) (actual time=0.248..0.452 rows=1398 loops=1)
+                                        -> Table scan on g  (cost=283 rows=2798) (actual time=0.0503..0.369 rows=2798 loops=1)
+                                    -> Index lookup on gr using PRIMARY (game_id = g.game_id)  (cost=0.665 rows=40.3) (actual time=0.00383..0.00603 rows=40 loops=1398)
+                                -> Single-row index lookup on t using PRIMARY (team_id = gr.team_id)  (cost=0.25 rows=1) (actual time=261e-6..279e-6 rows=1 loops=55913)
+                            -> Single-row index lookup on p using PRIMARY (player_id = gr.player_id)  (cost=0.25 rows=1) (actual time=593e-6..611e-6 rows=1 loops=55913)
+
+
+-- timing: median 878.79 ms, min 117.83 ms, server 125.0 ms, rows 114
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=3, Handler_read_first=1, Handler_read_key=86658, Handler_read_last=0, Handler_read_next=55913, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=2799, Sort_merge_passes=1, Sort_range=0, Sort_rows=56027, Sort_scan=2

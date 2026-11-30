@@ -1,0 +1,22 @@
+E3  Q3  design=type_xy  params=whole offensive zone  hint=optimizer
+
+-- SQL
+SELECT  pe.game_id, pe.event_id, pe.detail_key AS shot_type, pe.x_coord, pe.y_coord
+FROM play_event AS pe
+WHERE pe.type_desc_key = 'shot-on-goal'
+  AND pe.x_coord BETWEEN 25 AND 100
+  AND pe.y_coord BETWEEN -42 AND 42
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=range, possible_keys=idx_pe_type_xy, key=idx_pe_type_xy, key_len=104, ref=None, rows=279202, filtered=11.11, Extra=Using index condition
+
+-- EXPLAIN FORMAT=TREE
+-> Index range scan on pe using idx_pe_type_xy over (type_desc_key = 'shot-on-goal' AND 25 <= x_coord <= 100 AND -42 <= y_coord <= 42), with index condition: ((pe.type_desc_key = 'shot-on-goal') and (pe.x_coord between 25 and 100) and (pe.y_coord between <cache>(-(42)) and 42))  (cost=127157 rows=279202)
+
+
+-- EXPLAIN ANALYZE
+-> Index range scan on pe using idx_pe_type_xy over (type_desc_key = 'shot-on-goal' AND 25 <= x_coord <= 100 AND -42 <= y_coord <= 42), with index condition: ((pe.type_desc_key = 'shot-on-goal') and (pe.x_coord between 25 and 100) and (pe.y_coord between <cache>(-(42)) and 42))  (cost=125641 rows=279202) (actual time=0.845..275 rows=138595 loops=1)
+
+
+-- timing: median 386.84 ms, min 372.92 ms, server 275.0 ms, rows 138595
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=0, Handler_read_key=1, Handler_read_last=0, Handler_read_next=138595, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=0, Sort_merge_passes=0, Sort_range=0, Sort_rows=0, Sort_scan=0

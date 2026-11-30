@@ -1,0 +1,25 @@
+E1  Q1  design=game_sort  params=default  hint=optimizer
+
+-- SQL
+SELECT  pe.event_id, pe.sort_order, pe.period, pe.time_in_period_s,
+       pe.type_desc_key, pe.detail_key, pe.owner_team_id, pe.x_coord, pe.y_coord
+FROM play_event AS pe
+WHERE pe.game_id = 2024020001
+ORDER BY pe.sort_order DESC
+LIMIT 50
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ref, possible_keys=PRIMARY,idx_pe_game_sort, key=idx_pe_game_sort, key_len=4, ref=const, rows=349, filtered=100.0, Extra=Backward index scan
+
+-- EXPLAIN FORMAT=TREE
+-> Limit: 50 row(s)  (cost=36.5 rows=50)
+    -> Index lookup on pe using idx_pe_game_sort (game_id = 2024020001) (reverse)  (cost=36.5 rows=349)
+
+
+-- EXPLAIN ANALYZE
+-> Limit: 50 row(s)  (cost=36.5 rows=50) (actual time=0.0666..0.14 rows=50 loops=1)
+    -> Index lookup on pe using idx_pe_game_sort (game_id = 2024020001) (reverse)  (cost=36.5 rows=349) (actual time=0.0663..0.136 rows=50 loops=1)
+
+
+-- timing: median 0.8 ms, min 0.78 ms, server 0.14 ms, rows 50
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=0, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=49, Handler_read_rnd=0, Handler_read_rnd_next=0, Sort_merge_passes=0, Sort_range=0, Sort_rows=0, Sort_scan=0

@@ -1,0 +1,60 @@
+E6  Q6  design=type_owner+role_player  params=two seasons  hint=forced join order p>ep>pe>g
+
+-- SQL
+SELECT /*+ JOIN_ORDER(p, ep, pe, g) */ p.player_id, p.first_name, p.last_name, COUNT(*) AS goals
+FROM game AS g
+JOIN play_event AS pe ON pe.game_id = g.game_id
+JOIN event_player AS ep ON ep.game_id = pe.game_id AND ep.event_id = pe.event_id
+JOIN player AS p ON p.player_id = ep.player_id
+WHERE g.season BETWEEN 20232024 AND 20242025
+  AND g.game_type = 2
+  AND pe.type_desc_key = 'goal'
+  AND pe.period_type <> 'SO'
+  AND pe.owner_team_id = 10
+  AND ep.role = 'scorer'
+GROUP BY p.player_id, p.first_name, p.last_name
+ORDER BY goals DESC, p.last_name
+LIMIT 10
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=p, partitions=None, type=ALL, possible_keys=PRIMARY, key=None, key_len=None, ref=None, rows=1212, filtered=100.0, Extra=Using temporary; Using filesort
+  id=1, select_type=SIMPLE, table=ep, partitions=None, type=ref, possible_keys=PRIMARY,ix_ep_player,idx_ep_role_player, key=idx_ep_role_player, key_len=5, ref=const,nhl551.p.player_id, rows=98, filtered=100.0, Extra=Using where; Using index
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=eq_ref, possible_keys=PRIMARY,ix_pe_owner,idx_pe_type_owner, key=PRIMARY, key_len=8, ref=nhl551.ep.game_id,nhl551.ep.event_id, rows=1, filtered=5.0, Extra=Using where
+  id=1, select_type=SIMPLE, table=g, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=4, ref=nhl551.ep.game_id, rows=1, filtered=5.0, Extra=Using where
+
+-- EXPLAIN FORMAT=TREE
+-> Limit: 10 row(s)
+    -> Sort: goals DESC, p.last_name, limit input to 10 row(s) per chunk
+        -> Table scan on <temporary>
+            -> Aggregate using temporary table
+                -> Nested loop inner join  (cost=85618 rows=297)
+                    -> Nested loop inner join  (cost=83537 rows=5946)
+                        -> Nested loop inner join  (cost=13427 rows=118911)
+                            -> Table scan on p  (cost=123 rows=1212)
+                            -> Filter: (ep.`role` = 'scorer')  (cost=1.17 rows=98.1)
+                                -> Covering index lookup on ep using idx_ep_role_player (role = 'scorer', player_id = p.player_id)  (cost=1.17 rows=98.1)
+                        -> Filter: ((pe.owner_team_id = 10) and (pe.type_desc_key = 'goal') and (pe.period_type <> 'SO'))  (cost=0.49 rows=0.05)
+                            -> Single-row index lookup on pe using PRIMARY (game_id = ep.game_id, event_id = ep.event_id)  (cost=0.49 rows=1)
+                    -> Filter: ((g.game_type = 2) and (g.season between 20232024 and 20242025))  (cost=0.25 rows=0.05)
+                        -> Single-row index lookup on g using PRIMARY (game_id = ep.game_id)  (cost=0.25 rows=1)
+
+
+-- EXPLAIN ANALYZE
+-> Limit: 10 row(s)  (actual time=34.8..34.8 rows=10 loops=1)
+    -> Sort: goals DESC, p.last_name, limit input to 10 row(s) per chunk  (actual time=34.8..34.8 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=34.8..34.8 rows=30 loops=1)
+            -> Aggregate using temporary table  (actual time=34.8..34.8 rows=30 loops=1)
+                -> Nested loop inner join  (cost=81227 rows=297) (actual time=0.258..34.5 rows=565 loops=1)
+                    -> Nested loop inner join  (cost=79146 rows=5946) (actual time=0.256..33.9 rows=613 loops=1)
+                        -> Nested loop inner join  (cost=13427 rows=118911) (actual time=0.0239..6.37 rows=17376 loops=1)
+                            -> Table scan on p  (cost=123 rows=1212) (actual time=0.0192..0.254 rows=1212 loops=1)
+                            -> Filter: (ep.`role` = 'scorer')  (cost=1.17 rows=98.1) (actual time=0.00237..0.00445 rows=14.3 loops=1212)
+                                -> Covering index lookup on ep using idx_ep_role_player (role = 'scorer', player_id = p.player_id)  (cost=1.17 rows=98.1) (actual time=0.00225..0.0032 rows=14.3 loops=1212)
+                        -> Filter: ((pe.owner_team_id = 10) and (pe.type_desc_key = 'goal') and (pe.period_type <> 'SO'))  (cost=0.453 rows=0.05) (actual time=0.00153..0.00153 rows=0.0353 loops=17376)
+                            -> Single-row index lookup on pe using PRIMARY (game_id = ep.game_id, event_id = ep.event_id)  (cost=0.453 rows=1) (actual time=0.00141..0.00143 rows=1 loops=17376)
+                    -> Filter: ((g.game_type = 2) and (g.season between 20232024 and 20242025))  (cost=0.25 rows=0.05) (actual time=795e-6..844e-6 rows=0.922 loops=613)
+                        -> Single-row index lookup on g using PRIMARY (game_id = ep.game_id)  (cost=0.25 rows=1) (actual time=680e-6..698e-6 rows=1 loops=613)
+
+
+-- timing: median 29.02 ms, min 27.38 ms, server 34.8 ms, rows 10
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=1, Handler_read_first=1, Handler_read_key=19674, Handler_read_last=0, Handler_read_next=17376, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=1244, Sort_merge_passes=0, Sort_range=0, Sort_rows=10, Sort_scan=1

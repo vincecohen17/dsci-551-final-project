@@ -1,0 +1,38 @@
+E10  Q9  design=covering  params=default  hint=optimizer
+
+-- SQL
+SELECT  pe.detail_key AS shot_type, pe.situation_code,
+       SUM(pe.type_desc_key = 'goal') AS goals,
+       COUNT(*) AS shots_on_goal,
+       ROUND(100 * SUM(pe.type_desc_key = 'goal') / COUNT(*), 1) AS shooting_pct
+FROM play_event AS pe
+WHERE pe.type_desc_key IN ('shot-on-goal', 'goal')
+  AND pe.period_type <> 'SO'
+  AND pe.detail_key IS NOT NULL
+GROUP BY pe.detail_key, pe.situation_code
+HAVING shots_on_goal >= 200
+ORDER BY shot_type, shots_on_goal DESC
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=range, possible_keys=idx_pe_shot_cover, key=idx_pe_shot_cover, key_len=261, ref=None, rows=327292, filtered=90.0, Extra=Using where; Using index; Using temporary; Using filesort
+
+-- EXPLAIN FORMAT=TREE
+-> Sort: pe.detail_key, shots_on_goal DESC
+    -> Filter: (shots_on_goal >= 200)
+        -> Table scan on <temporary>
+            -> Aggregate using temporary table
+                -> Filter: ((pe.type_desc_key in ('shot-on-goal','goal')) and (pe.period_type <> 'SO') and (pe.detail_key is not null))  (cost=77148 rows=294563)
+                    -> Covering index range scan on pe using idx_pe_shot_cover over (type_desc_key = 'goal' AND NULL < detail_key) OR (type_desc_key = 'shot-on-goal' AND NULL < detail_key)  (cost=77148 rows=327292)
+
+
+-- EXPLAIN ANALYZE
+-> Sort: pe.detail_key, shots_on_goal DESC  (actual time=173..173 rows=31 loops=1)
+    -> Filter: (shots_on_goal >= 200)  (actual time=173..173 rows=31 loops=1)
+        -> Table scan on <temporary>  (actual time=173..173 rows=151 loops=1)
+            -> Aggregate using temporary table  (actual time=173..173 rows=151 loops=1)
+                -> Filter: ((pe.type_desc_key in ('shot-on-goal','goal')) and (pe.period_type <> 'SO') and (pe.detail_key is not null))  (cost=77148 rows=294563) (actual time=0.0899..90.6 rows=163399 loops=1)
+                    -> Covering index range scan on pe using idx_pe_shot_cover over (type_desc_key = 'goal' AND NULL < detail_key) OR (type_desc_key = 'shot-on-goal' AND NULL < detail_key)  (cost=77148 rows=327292) (actual time=0.0893..49.2 rows=164322 loops=1)
+
+
+-- timing: median 156.08 ms, min 140.92 ms, server 173.0 ms, rows 31
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=1, Handler_read_first=0, Handler_read_key=163401, Handler_read_last=0, Handler_read_next=164322, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=152, Sort_merge_passes=0, Sort_range=0, Sort_rows=31, Sort_scan=1

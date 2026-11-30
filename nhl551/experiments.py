@@ -202,7 +202,7 @@ def normalize_design(design):
 
 
 def run_variant(conn, exp_id, qid, design_label, design, params_label, params,
-                hint_label, hint, reps=5):
+                hint_label, hint, reps=5, analyze_runs=1):
     """Apply one design, run one query once per measurement type, return a result dict."""
     q = QUERIES[qid]
     p = dict(q["params"])
@@ -228,8 +228,12 @@ def run_variant(conn, exp_id, qid, design_label, design, params_label, params,
         res["min_ms"] = round(min(times), 2)
         res["counters"] = db.measured_counters(conn, sql, p)
         try:
-            res["analyze"] = db.explain_analyze(conn, sql, p)
-            res["server_ms"] = db.server_ms_from_analyze(res["analyze"])
+            server_times = []
+            for _ in range(max(1, analyze_runs)):
+                res["analyze"] = db.explain_analyze(conn, sql, p)
+                server_times.append(db.server_ms_from_analyze(res["analyze"]))
+            server_times = [t for t in server_times if t is not None]
+            res["server_ms"] = round(statistics.median(server_times), 3) if server_times else None
         except Exception as e:  # noqa: BLE001
             res["analyze"] = f"(EXPLAIN ANALYZE failed: {e})"
     except Exception as e:  # noqa: BLE001

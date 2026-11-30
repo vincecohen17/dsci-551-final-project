@@ -77,12 +77,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="comma-separated experiment ids, e.g. E1,E2")
     ap.add_argument("--reps", type=int, default=5)
+    ap.add_argument("--analyze-runs", type=int, default=1,
+                    help="EXPLAIN ANALYZE runs per variant; server_ms is their median")
     ap.add_argument("--leave", choices=["final", "none"], default="final",
                     help="candidate indexes left visible afterwards (the app uses this design)")
     args = ap.parse_args()
 
     only = {x.strip().upper() for x in args.only.split(",") if x.strip()}
     exps = [e for e in EXPERIMENTS if not only or e["id"] in only]
+    suffix = ("_" + "_".join(sorted(only))) if only else ""  # a partial rerun never overwrites the full files
     out = config.RESULTS_DIR
     out.mkdir(parents=True, exist_ok=True)
 
@@ -93,7 +96,7 @@ def main():
                "median_ms = client wall time incl. fetching rows, median of warm runs. "
                "Counters are for one execution.\n"]
 
-    with open(out / "experiments.csv", "w", newline="", encoding="utf-8") as fh:
+    with open(out / f"experiments{suffix}.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=CSV_COLS)
         w.writeheader()
         for exp in exps:
@@ -108,7 +111,7 @@ def main():
                         md_row(["---"] * 12)]
             for qid, d_label, design, p_label, params, h_label, hint in iter_variants(exp):
                 res = run_variant(conn, exp["id"], qid, d_label, design, p_label, params,
-                                  h_label, hint, reps=reps)
+                                  h_label, hint, reps=reps, analyze_runs=args.analyze_runs)
                 write_plan(res, out)
                 c = res["counters"]
                 row = {k: res[k] for k in CSV_COLS if k in res}
@@ -137,8 +140,8 @@ def main():
         print(f"index sizes skipped: {e}")
 
     db.apply_design(conn, {"visible": FINAL_DESIGN if args.leave == "final" else [], "session": []})
-    (out / "summary.md").write_text("\n".join(summary), encoding="utf-8")
-    print(f"\nwrote results/experiments.csv, results/summary.md, results/plans/ "
+    (out / f"summary{suffix}.md").write_text("\n".join(summary), encoding="utf-8")
+    print(f"\nwrote results/experiments{suffix}.csv, results/summary{suffix}.md, results/plans/ "
           f"(left design: {args.leave})")
 
 

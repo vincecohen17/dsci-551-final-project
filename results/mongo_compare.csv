@@ -1,0 +1,5 @@
+operation,mysql_ms,mongo_ms,mysql_rows,mongo_items,how
+Q1 full game with player names,8.04,0.77,609,349,3-table join vs. one find_one (pre-joined document)
+Q6 team's top 10 scorers,3.09,15.58,10,10,joins + GROUP BY vs. $unwind plays/players + $group
+Q8 traded players (cross-game),138.29,17.09,114,114,indexed bridge table vs. $unwind every game's roster
+Q11 record a video note,52.1,0.9,1,1,INSERT into video_note vs. $push into plays.$.notes

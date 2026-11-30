@@ -1,0 +1,27 @@
+E13  Q1_SK  design=as built  params=default  hint=optimizer
+
+-- SQL
+SELECT  pe.event_id, pe.sort_order, pe.period, pe.time_in_period_s,
+       pe.type_desc_key, pe.detail_key, pe.owner_team_id, pe.x_coord, pe.y_coord
+FROM play_event_sk AS pe
+WHERE pe.game_id = 2024020001
+ORDER BY pe.sort_order DESC
+LIMIT 50
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ref, possible_keys=uq_sk_game_event, key=uq_sk_game_event, key_len=4, ref=const, rows=349, filtered=100.0, Extra=Using filesort
+
+-- EXPLAIN FORMAT=TREE
+-> Limit: 50 row(s)  (cost=122 rows=50)
+    -> Sort: pe.sort_order DESC, limit input to 50 row(s) per chunk  (cost=122 rows=349)
+        -> Index lookup on pe using uq_sk_game_event (game_id = 2024020001)  (cost=122 rows=349)
+
+
+-- EXPLAIN ANALYZE
+-> Limit: 50 row(s)  (cost=122 rows=50) (actual time=2.18..2.2 rows=50 loops=1)
+    -> Sort: pe.sort_order DESC, limit input to 50 row(s) per chunk  (cost=122 rows=349) (actual time=2.18..2.2 rows=50 loops=1)
+        -> Index lookup on pe using uq_sk_game_event (game_id = 2024020001)  (cost=122 rows=349) (actual time=0.197..1.99 rows=349 loops=1)
+
+
+-- timing: median 2.04 ms, min 1.59 ms, server 2.2 ms, rows 50
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=0, Handler_read_key=1, Handler_read_last=0, Handler_read_next=349, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=0, Sort_merge_passes=0, Sort_range=0, Sort_rows=50, Sort_scan=1

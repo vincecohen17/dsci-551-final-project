@@ -1,0 +1,44 @@
+E12  Q12  design=status  params=default  hint=optimizer
+
+-- SQL
+SELECT  vn.note_id, g.game_date, vn.game_id, vn.event_id, pe.period, pe.time_in_period_s,
+       vn.analyst, vn.note, vn.created_at
+FROM video_note AS vn
+JOIN play_event AS pe ON pe.game_id = vn.game_id AND pe.event_id = vn.event_id
+JOIN game AS g ON g.game_id = vn.game_id
+WHERE vn.status = 'open'
+  AND pe.type_desc_key = 'goal'
+ORDER BY g.game_date DESC, vn.created_at DESC
+LIMIT 25
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=vn, partitions=None, type=ref, possible_keys=ix_vn_event,idx_vn_status, key=idx_vn_status, key_len=1, ref=const, rows=517, filtered=100.0, Extra=Using index condition; Using temporary; Using filesort
+  id=1, select_type=SIMPLE, table=g, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=4, ref=nhl551.vn.game_id, rows=1, filtered=100.0, Extra=None
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=8, ref=nhl551.vn.game_id,nhl551.vn.event_id, rows=1, filtered=6.67, Extra=Using where
+
+-- EXPLAIN FORMAT=TREE
+-> Limit: 25 row(s)
+    -> Sort: g.game_date DESC, vn.created_at DESC, limit input to 25 row(s) per chunk
+        -> Stream results  (cost=841 rows=34.5)
+            -> Nested loop inner join  (cost=841 rows=34.5)
+                -> Nested loop inner join  (cost=305 rows=517)
+                    -> Index lookup on vn using idx_vn_status (status = 'open'), with index condition: (vn.`status` = 'open')  (cost=124 rows=517)
+                    -> Single-row index lookup on g using PRIMARY (game_id = vn.game_id)  (cost=0.25 rows=1)
+                -> Filter: (pe.type_desc_key = 'goal')  (cost=0.936 rows=0.0667)
+                    -> Single-row index lookup on pe using PRIMARY (game_id = vn.game_id, event_id = vn.event_id)  (cost=0.936 rows=1)
+
+
+-- EXPLAIN ANALYZE
+-> Limit: 25 row(s)  (actual time=4.11..4.11 rows=25 loops=1)
+    -> Sort: g.game_date DESC, vn.created_at DESC, limit input to 25 row(s) per chunk  (actual time=4.11..4.11 rows=25 loops=1)
+        -> Stream results  (cost=841 rows=34.5) (actual time=0.298..4.08 rows=26 loops=1)
+            -> Nested loop inner join  (cost=841 rows=34.5) (actual time=0.294..4.05 rows=26 loops=1)
+                -> Nested loop inner join  (cost=305 rows=517) (actual time=0.129..2.02 rows=517 loops=1)
+                    -> Index lookup on vn using idx_vn_status (status = 'open'), with index condition: (vn.`status` = 'open')  (cost=124 rows=517) (actual time=0.122..1.04 rows=517 loops=1)
+                    -> Single-row index lookup on g using PRIMARY (game_id = vn.game_id)  (cost=0.25 rows=1) (actual time=0.00172..0.00175 rows=1 loops=517)
+                -> Filter: (pe.type_desc_key = 'goal')  (cost=0.936 rows=0.0667) (actual time=0.00383..0.00383 rows=0.0503 loops=517)
+                    -> Single-row index lookup on pe using PRIMARY (game_id = vn.game_id, event_id = vn.event_id)  (cost=0.936 rows=1) (actual time=0.00362..0.00365 rows=1 loops=517)
+
+
+-- timing: median 5.56 ms, min 4.15 ms, server 4.11 ms, rows 25
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=0, Handler_read_key=1033, Handler_read_last=0, Handler_read_next=517, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=0, Sort_merge_passes=0, Sort_range=0, Sort_rows=25, Sort_scan=1

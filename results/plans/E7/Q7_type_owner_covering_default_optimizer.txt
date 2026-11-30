@@ -1,0 +1,48 @@
+E7  Q7  design=type_owner (covering)  params=default  hint=optimizer
+
+-- SQL
+SELECT  t.abbrev AS team, DATE_FORMAT(g.game_date, '%Y-%m') AS month,
+       SUM(pe.type_desc_key IN ('shot-on-goal', 'goal')) AS shots_on_goal,
+       SUM(pe.type_desc_key = 'goal') AS goals
+FROM play_event AS pe
+JOIN game AS g ON g.game_id = pe.game_id
+JOIN team AS t ON t.team_id = pe.owner_team_id
+WHERE pe.type_desc_key IN ('shot-on-goal', 'goal')
+  AND pe.period_type <> 'SO'
+  AND g.season = 20242025
+GROUP BY t.abbrev, month
+ORDER BY t.abbrev, month
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=g, partitions=None, type=ALL, possible_keys=PRIMARY, key=None, key_len=None, ref=None, rows=2798, filtered=10.0, Extra=Using where; Using temporary; Using filesort
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ref, possible_keys=PRIMARY,ix_pe_owner,idx_pe_type_owner, key=PRIMARY, key_len=4, ref=nhl551.g.game_id, rows=360, filtered=29.03, Extra=Using where
+  id=1, select_type=SIMPLE, table=t, partitions=None, type=eq_ref, possible_keys=PRIMARY, key=PRIMARY, key_len=2, ref=nhl551.pe.owner_team_id, rows=1, filtered=100.0, Extra=None
+
+-- EXPLAIN FORMAT=TREE
+-> Sort: t.abbrev, month
+    -> Table scan on <temporary>
+        -> Aggregate using temporary table
+            -> Nested loop inner join  (cost=20769 rows=29251)
+                -> Nested loop inner join  (cost=10531 rows=29251)
+                    -> Filter: (g.season = 20242025)  (cost=283 rows=280)
+                        -> Table scan on g  (cost=283 rows=2798)
+                    -> Filter: ((pe.type_desc_key in ('shot-on-goal','goal')) and (pe.period_type <> 'SO') and (pe.owner_team_id is not null))  (cost=0.645 rows=105)
+                        -> Index lookup on pe using PRIMARY (game_id = g.game_id)  (cost=0.645 rows=360)
+                -> Single-row index lookup on t using PRIMARY (team_id = pe.owner_team_id)  (cost=0.25 rows=1)
+
+
+-- EXPLAIN ANALYZE
+-> Sort: t.abbrev, `month`  (actual time=226..226 rows=239 loops=1)
+    -> Table scan on <temporary>  (actual time=226..226 rows=239 loops=1)
+        -> Aggregate using temporary table  (actual time=226..226 rows=239 loops=1)
+            -> Nested loop inner join  (cost=20769 rows=29251) (actual time=0.245..177 rows=79007 loops=1)
+                -> Nested loop inner join  (cost=10531 rows=29251) (actual time=0.244..149 rows=79007 loops=1)
+                    -> Filter: (g.season = 20242025)  (cost=283 rows=280) (actual time=0.23..0.521 rows=1398 loops=1)
+                        -> Table scan on g  (cost=283 rows=2798) (actual time=0.0302..0.413 rows=2798 loops=1)
+                    -> Filter: ((pe.type_desc_key in ('shot-on-goal','goal')) and (pe.period_type <> 'SO') and (pe.owner_team_id is not null))  (cost=0.645 rows=105) (actual time=0.0189..0.104 rows=56.5 loops=1398)
+                        -> Index lookup on pe using PRIMARY (game_id = g.game_id)  (cost=0.645 rows=360) (actual time=0.00614..0.0736 rows=323 loops=1398)
+                -> Single-row index lookup on t using PRIMARY (team_id = pe.owner_team_id)  (cost=0.25 rows=1) (actual time=241e-6..259e-6 rows=1 loops=79007)
+
+
+-- timing: median 205.05 ms, min 202.86 ms, server 226.0 ms, rows 239
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=1, Handler_read_first=1, Handler_read_key=114068, Handler_read_last=0, Handler_read_next=451857, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=3039, Sort_merge_passes=0, Sort_range=0, Sort_rows=239, Sort_scan=1

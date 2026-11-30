@@ -1,0 +1,24 @@
+E3  Q3  design=none  params=inner slot  hint=optimizer
+
+-- SQL
+SELECT  pe.game_id, pe.event_id, pe.detail_key AS shot_type, pe.x_coord, pe.y_coord
+FROM play_event AS pe
+WHERE pe.type_desc_key = 'shot-on-goal'
+  AND pe.x_coord BETWEEN 69 AND 89
+  AND pe.y_coord BETWEEN -22 AND 22
+
+-- EXPLAIN (tabular)
+  id=1, select_type=SIMPLE, table=pe, partitions=None, type=ALL, possible_keys=None, key=None, key_len=None, ref=None, rows=1008121, filtered=0.08, Extra=Using where
+
+-- EXPLAIN FORMAT=TREE
+-> Filter: ((pe.type_desc_key = 'shot-on-goal') and (pe.x_coord between 69 and 89) and (pe.y_coord between <cache>(-(22)) and 22))  (cost=105642 rows=830)
+    -> Table scan on pe  (cost=105642 rows=1.01e+6)
+
+
+-- EXPLAIN ANALYZE
+-> Filter: ((pe.type_desc_key = 'shot-on-goal') and (pe.x_coord between 69 and 89) and (pe.y_coord between <cache>(-(22)) and 22))  (cost=103000 rows=830) (actual time=0.0924..325 rows=48666 loops=1)
+    -> Table scan on pe  (cost=103000 rows=1.01e+6) (actual time=0.0808..279 rows=897309 loops=1)
+
+
+-- timing: median 265.03 ms, min 253.15 ms, server 325.0 ms, rows 48666
+-- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=1, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=897310, Sort_merge_passes=0, Sort_range=0, Sort_rows=0, Sort_scan=0
