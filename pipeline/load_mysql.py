@@ -42,7 +42,13 @@ def load_data_infile(conn, table, path):
            f"({cols})")
     with conn.cursor() as cur:
         cur.execute(sql)
-        return cur.rowcount
+        n = cur.rowcount
+        cur.execute("SHOW WARNINGS LIMIT 5")  # must run right after LOAD DATA
+        load_data_infile.last_warnings = [w["Message"] for w in cur.fetchall()]
+        return n
+
+
+load_data_infile.last_warnings = []
 
 
 def load_inserts(conn, table, path, batch=5000):
@@ -89,6 +95,14 @@ def main():
         if n is None:
             n = load_inserts(conn, table, path)
         print(f"  {table:13s} {n:>10,} rows  {time.perf_counter() - t0:6.1f}s")
+        # LOAD DATA LOCAL turns errors into warnings and skips duplicate keys, so verify.
+        expected = sum(1 for _ in open(path, encoding="utf-8")) - 1
+        loaded = db.fetch_all(conn, f"SELECT COUNT(*) AS n FROM {table}")[0]["n"]
+        if loaded != expected:
+            for msg in (load_data_infile.last_warnings if use_infile else []):
+                print(f"    warning: {msg}")
+            raise SystemExit(f"{table}: CSV has {expected:,} rows but {loaded:,} were loaded. "
+                             "Fix the cause above before running experiments.")
     db.execute(conn, "SET unique_checks = 1")
     db.execute(conn, "SET foreign_key_checks = 1")
 

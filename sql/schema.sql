@@ -71,8 +71,8 @@ CREATE TABLE game_roster (
 -- (net at x = +89), which makes "shots from the slot" a single box query.
 CREATE TABLE play_event (
   game_id          INT UNSIGNED      NOT NULL,
-  event_id         SMALLINT UNSIGNED NOT NULL,
-  sort_order       SMALLINT UNSIGNED NOT NULL,
+  event_id         INT UNSIGNED      NOT NULL,
+  sort_order       INT UNSIGNED      NOT NULL,
   period           TINYINT UNSIGNED  NOT NULL,
   period_type      VARCHAR(3)        NOT NULL,
   time_in_period_s SMALLINT UNSIGNED NOT NULL,
@@ -93,7 +93,7 @@ CREATE TABLE play_event (
 -- hitter, ...) normalized into rows instead of a dozen mostly empty columns.
 CREATE TABLE event_player (
   game_id   INT UNSIGNED      NOT NULL,
-  event_id  SMALLINT UNSIGNED NOT NULL,
+  event_id  INT UNSIGNED      NOT NULL,
   role      ENUM('shooter','scorer','assist1','assist2','goalie','hitter','hittee',
                  'faceoff_winner','faceoff_loser','blocker','penalized','drawn_by',
                  'served_by','player') NOT NULL,
@@ -108,7 +108,7 @@ CREATE TABLE event_player (
 CREATE TABLE video_note (
   note_id    INT UNSIGNED      NOT NULL AUTO_INCREMENT,
   game_id    INT UNSIGNED      NOT NULL,
-  event_id   SMALLINT UNSIGNED NOT NULL,
+  event_id   INT UNSIGNED      NOT NULL,
   analyst    VARCHAR(40)       NOT NULL,
   status     ENUM('open','reviewed') NOT NULL DEFAULT 'open',
   created_at DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,

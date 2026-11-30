@@ -187,8 +187,8 @@ EXPERIMENTS = [
         "look_for": "Both filesort ~330 rows. Q1 reads one contiguous PK range. Q1_SK finds the "
                     "game through the secondary unique index, then does one clustered-index "
                     "lookup per row, spread over many pages. Also compare index sizes "
-                    "(results/index_sizes.csv): secondary indexes on play_event carry 6 bytes "
-                    "of PK vs. 4 on play_event_sk.",
+                    "(results/index_sizes.csv): secondary indexes on play_event carry 8 bytes "
+                    "of PK (two INTs) vs. 4 on play_event_sk.",
     },
 ]
 

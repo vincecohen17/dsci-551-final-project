@@ -35,7 +35,7 @@
   through a secondary index means one clustered-index lookup per matching row (random I/O). Past
   a selectivity point a sequential full scan is cheaper, and the cost model knows that.
 - **Why does the composite PK make every secondary index bigger?** InnoDB secondary index entries
-  store the PK as the row pointer. Here that is (game_id, event_id) = 6 bytes vs. 4 for an INT
+  store the PK as the row pointer. Here that is (game_id, event_id) = 8 bytes vs. 4 for an INT
   surrogate, in every secondary index entry.
 - **Why can only one range column use the index (Q3)?** Entries are sorted by x, then y within
   equal x. Inside an x range, y values are not contiguous, so the tree can only bound x. y is then

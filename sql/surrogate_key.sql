@@ -9,8 +9,8 @@ DROP TABLE IF EXISTS play_event_sk;
 CREATE TABLE play_event_sk (
   sk_id            INT UNSIGNED      NOT NULL AUTO_INCREMENT,
   game_id          INT UNSIGNED      NOT NULL,
-  event_id         SMALLINT UNSIGNED NOT NULL,
-  sort_order       SMALLINT UNSIGNED NOT NULL,
+  event_id         INT UNSIGNED      NOT NULL,
+  sort_order       INT UNSIGNED      NOT NULL,
   period           TINYINT UNSIGNED  NOT NULL,
   period_type      VARCHAR(3)        NOT NULL,
   time_in_period_s SMALLINT UNSIGNED NOT NULL,
