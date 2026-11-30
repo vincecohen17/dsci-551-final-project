@@ -6,3 +6,4 @@ data/
 # results/ is small and useful for the report; remove this line to keep it out of git
 # results/
 .DS_Store
+.agents/

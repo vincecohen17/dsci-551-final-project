@@ -94,7 +94,7 @@ def render_sql(sql: str, params=None, hint: str = "") -> str:
 # ---------- plans ----------
 
 def explain_rows(conn, sql, params=None):
-    return fetch_all(conn, "EXPLAIN " + sql, params)
+    return fetch_all(conn, "EXPLAIN FORMAT=TRADITIONAL " + sql, params)  # MySQL 9 defaults to TREE
 
 
 def explain_tree(conn, sql, params=None):

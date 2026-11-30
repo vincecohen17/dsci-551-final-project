@@ -36,7 +36,11 @@ def _conn():
 
 def conn():
     c = _conn()
-    c.ping(reconnect=True)
+    try:
+        c.ping()
+    except Exception:
+        _conn.clear()
+        c = _conn()
     return c
 
 
@@ -127,7 +131,7 @@ def param_inputs(qid, key):
 def show_plan(sql, params, key):
     with st.expander("Execution plan (EXPLAIN / FORMAT=TREE / ANALYZE)"):
         try:
-            st.dataframe(pd.DataFrame(db.explain_rows(conn(), sql, params)), use_container_width=True)
+            st.dataframe(pd.DataFrame(db.explain_rows(conn(), sql, params)), width="stretch")
             st.code(db.explain_tree(conn(), sql, params), language="text")
             if st.button("Run EXPLAIN ANALYZE (executes the query)", key=f"{key}_analyze"):
                 text = db.explain_analyze(conn(), sql, params)
@@ -164,7 +168,7 @@ with tab_db:
     c1.metric("Total rows", f"{int(summary.row_count.sum()):,}")
     c2.metric("Data + indexes", f"{summary.data_mb.sum() + summary.index_mb.sum():,.0f} MB")
     c3.metric("Games", f"{int(summary.set_index('table_name').row_count['game']):,}")
-    st.dataframe(summary, use_container_width=True, hide_index=True)
+    st.dataframe(summary, width="stretch", hide_index=True)
 
     st.subheader("Games by season")
     st.dataframe(db.fetch_df(conn(), """
@@ -196,7 +200,7 @@ with tab_q:
         times, _ = db.timed_runs(conn(), sql, params, reps=1, warmup=0)
         df = db.fetch_df(conn(), sql, params)
         st.caption(f"{len(df):,} rows · {times[0]:.1f} ms (client, includes fetch)")
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
         if qid == "Q3" and len(df):
             st.caption("Shot locations (owner attacks toward +x; net at x = 89)")
             st.scatter_chart(df, x="x_coord", y="y_coord")
@@ -237,9 +241,9 @@ with tab_lab:
         m1.metric("Server time (EXPLAIN ANALYZE)", f"{res['server_ms']} ms")
         m2.metric("Client median", f"{res['median_ms']} ms")
         m3.metric("Rows", res["rows"])
-        st.dataframe(pd.DataFrame(res["explain"]), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(res["explain"]), width="stretch", hide_index=True)
         st.code(res["analyze"] or res["tree"], language="text")
-        st.dataframe(pd.DataFrame([res["counters"]]), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame([res["counters"]]), width="stretch", hide_index=True)
         with st.expander("SQL"):
             st.code(res["sql"], language="sql")
     if b2.button("Compare every design for this query"):
@@ -255,9 +259,10 @@ with tab_lab:
                         "rnd_next": r["counters"].get("Handler_read_rnd_next"),
                         "read_key": r["counters"].get("Handler_read_key"),
                         "read_next": r["counters"].get("Handler_read_next"),
+                        "read_prev": r["counters"].get("Handler_read_prev"),
                         "merge_passes": r["counters"].get("Sort_merge_passes")})
         df = pd.DataFrame(out)
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.dataframe(df, width="stretch", hide_index=True)
         st.bar_chart(df.set_index("design")["server_ms"])
     if b3.button("Restore final design"):
         db.apply_design(conn(), {"visible": FINAL_DESIGN, "session": []})
@@ -266,7 +271,7 @@ with tab_lab:
     with st.expander("Current index visibility"):
         vis = pd.DataFrame(db.index_visibility(conn()))
         vis["candidate"] = vis.index_name.isin(CANDIDATE_INDEXES)
-        st.dataframe(vis, use_container_width=True, hide_index=True)
+        st.dataframe(vis, width="stretch", hide_index=True)
 
 # ---------------------------------------------------------------- Video notes
 with tab_notes:
@@ -291,7 +296,7 @@ with tab_notes:
     st.subheader("Q12 · Open notes on goals from the most recent games")
     q12 = db.prepare_sql(QUERIES["Q12"]["sql"])
     notes = db.fetch_df(conn(), q12, {"top_n": 25})
-    st.dataframe(notes, use_container_width=True, hide_index=True)
+    st.dataframe(notes, width="stretch", hide_index=True)
     if len(notes):
         c1, c2 = st.columns([2, 1])
         nid = c1.selectbox("Note to mark reviewed", notes.note_id.tolist())
@@ -308,7 +313,7 @@ with tab_mongo:
         mdb = mongo_ops.get_db()
         n = mdb.games.estimated_document_count()
     except Exception as e:  # noqa: BLE001
-        st.warning(f"MongoDB not available ({e}). Start it and run `python -m mongo.load_mongo`.")
+        st.warning(f"MongoDB not available ({type(e).__name__}). Start it and run `python -m mongo.load_mongo`.")
         mdb, n = None, 0
     if mdb is not None and n:
         st.markdown(f"`games` collection: **{n:,} documents**, one per game of "
@@ -319,7 +324,7 @@ with tab_mongo:
         team_id = team_picker("Team for Q6", 10, "mongo_team")
         if st.button("Run MySQL vs. MongoDB comparison"):
             rows = mongo_ops.compare_all(conn(), mdb, int(doc_id), int(team_id), config.MONGO_SEASON)
-            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
         st.markdown("""
 **Trade-offs for this workload**
 - One game (Q1): MongoDB reads one pre-joined document. MySQL joins three tables.
