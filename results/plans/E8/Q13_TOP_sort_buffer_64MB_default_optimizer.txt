@@ -13,18 +13,18 @@ LIMIT 100
   id=1, select_type=SIMPLE, table=pe, partitions=None, type=ALL, possible_keys=None, key=None, key_len=None, ref=None, rows=1008121, filtered=27.0, Extra=Using where; Using filesort
 
 -- EXPLAIN FORMAT=TREE
--> Limit: 100 row(s)  (cost=106411 rows=100)
-    -> Sort: distance_ft, pe.game_id, pe.event_id, limit input to 100 row(s) per chunk  (cost=106411 rows=1.01e+6)
-        -> Filter: ((pe.type_desc_key in ('shot-on-goal','missed-shot','goal')) and (pe.x_coord is not null))  (cost=106411 rows=1.01e+6)
-            -> Table scan on pe  (cost=106411 rows=1.01e+6)
+-> Limit: 100 row(s)  (cost=103000 rows=100)
+    -> Sort: distance_ft, pe.game_id, pe.event_id, limit input to 100 row(s) per chunk  (cost=103000 rows=1.01e+6)
+        -> Filter: ((pe.type_desc_key in ('shot-on-goal','missed-shot','goal')) and (pe.x_coord is not null))  (cost=103000 rows=1.01e+6)
+            -> Table scan on pe  (cost=103000 rows=1.01e+6)
 
 
 -- EXPLAIN ANALYZE
--> Limit: 100 row(s)  (cost=106411 rows=100) (actual time=30037..30037 rows=100 loops=1)
-    -> Sort: distance_ft, pe.game_id, pe.event_id, limit input to 100 row(s) per chunk  (cost=106411 rows=1.01e+6) (actual time=30037..30037 rows=100 loops=1)
-        -> Filter: ((pe.type_desc_key in ('shot-on-goal','missed-shot','goal')) and (pe.x_coord is not null))  (cost=106411 rows=1.01e+6) (actual time=1.95..29862 rows=243598 loops=1)
-            -> Table scan on pe  (cost=106411 rows=1.01e+6) (actual time=1.92..29320 rows=897309 loops=1)
+-> Limit: 100 row(s)  (cost=103000 rows=100) (actual time=325..325 rows=100 loops=1)
+    -> Sort: distance_ft, pe.game_id, pe.event_id, limit input to 100 row(s) per chunk  (cost=103000 rows=1.01e+6) (actual time=325..325 rows=100 loops=1)
+        -> Filter: ((pe.type_desc_key in ('shot-on-goal','missed-shot','goal')) and (pe.x_coord is not null))  (cost=103000 rows=1.01e+6) (actual time=0.0767..287 rows=243598 loops=1)
+            -> Table scan on pe  (cost=103000 rows=1.01e+6) (actual time=0.0702..193 rows=897309 loops=1)
 
 
--- timing: median 18295.46 ms, min 17813.57 ms, server 20971.0 ms, rows 100
+-- timing: median 309.84 ms, min 309.31 ms, server 326.0 ms, rows 100
 -- counters for one execution: Created_tmp_disk_tables=0, Created_tmp_tables=0, Handler_read_first=1, Handler_read_key=1, Handler_read_last=0, Handler_read_next=0, Handler_read_prev=0, Handler_read_rnd=0, Handler_read_rnd_next=897310, Sort_merge_passes=0, Sort_range=0, Sort_rows=100, Sort_scan=1

@@ -9,14 +9,14 @@ server_ms = top-level 'actual time' from EXPLAIN ANALYZE (no network). median_ms
 
 | query | params | hint | design | rows | server_ms | median_ms | plan | rnd_next | key/next/prev | merge_passes | tmp_disk |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Q13 | default | optimizer | sort_buffer 32KB | 243598 | 23871.0 | 30898.7 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 76 | 0 |
-| Q13 | default | optimizer | sort_buffer 256KB (default) | 243598 | 19350.0 | 37007.53 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 10 | 0 |
-| Q13 | default | optimizer | sort_buffer 2MB | 243598 | 19122.0 | 21963.02 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 1 | 0 |
-| Q13 | default | optimizer | sort_buffer 64MB | 243598 | 33760.0 | 31836.01 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
-| Q13_TOP | default | optimizer | sort_buffer 32KB | 100 | 17946.0 | 20323.86 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
-| Q13_TOP | default | optimizer | sort_buffer 256KB (default) | 100 | 20625.0 | 17586.76 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
-| Q13_TOP | default | optimizer | sort_buffer 2MB | 100 | 21375.0 | 20549.56 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
-| Q13_TOP | default | optimizer | sort_buffer 64MB | 100 | 20971.0 | 18295.46 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
+| Q13 | default | optimizer | sort_buffer 32KB | 243598 | 942.0 | 12151.92 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 76 | 0 |
+| Q13 | default | optimizer | sort_buffer 256KB (default) | 243598 | 7675.0 | 2173.68 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 10 | 0 |
+| Q13 | default | optimizer | sort_buffer 2MB | 243598 | 2039.0 | 5321.4 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 1 | 0 |
+| Q13 | default | optimizer | sort_buffer 64MB | 243598 | 409.0 | 1244.54 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
+| Q13_TOP | default | optimizer | sort_buffer 32KB | 100 | 325.0 | 311.48 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
+| Q13_TOP | default | optimizer | sort_buffer 256KB (default) | 100 | 331.0 | 304.67 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
+| Q13_TOP | default | optimizer | sort_buffer 2MB | 100 | 328.0 | 339.44 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
+| Q13_TOP | default | optimizer | sort_buffer 64MB | 100 | 326.0 | 309.84 | `pe:ALL/-/rows=1008121/Using where; Using filesort` | 897310 | 1/0/0 | 0 | 0 |
 
 ## Index sizes (MB)
 
